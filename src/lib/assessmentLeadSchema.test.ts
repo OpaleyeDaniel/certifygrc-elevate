@@ -134,4 +134,44 @@ describe("assessmentLeadSchema", () => {
     });
     expect(botSubmission.success).toBe(false);
   });
+
+  it("validates enriched answers and topGaps with question, function, category, and remediation", () => {
+    const enrichedPayload = {
+      ...validPayload,
+      results: {
+        ...validPayload.results,
+        topGaps: [
+          {
+            nistId: "PR.AA-01",
+            question: "Are all users uniquely identified and authenticated before accessing systems?",
+            answer: "No" as const,
+            function: "PROTECT",
+            category: "Identity Management",
+            remediation: "Eliminate shared accounts and turn on multi-factor authentication.",
+          },
+        ],
+        answers: [
+          {
+            nistId: "GV.OC-01",
+            answer: "Yes" as const,
+            question: "Do you clearly understand what information and systems are critical to your organization's mission?",
+            function: "GOVERN",
+            category: "Organizational Context",
+            remediation: "Document your most critical systems and data.",
+          },
+        ],
+      },
+    };
+    const parsed = assessmentLeadSchema.safeParse(enrichedPayload);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.results.answers[0].question).toBe(
+        "Do you clearly understand what information and systems are critical to your organization's mission?",
+      );
+      expect(parsed.data.results.answers[0].category).toBe("Organizational Context");
+      expect(parsed.data.results.topGaps[0].remediation).toBe(
+        "Eliminate shared accounts and turn on multi-factor authentication.",
+      );
+    }
+  });
 });

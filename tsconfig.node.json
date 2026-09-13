@@ -18,5 +18,13 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "server/**/*.ts", "src/lib/partnerFormSchema.ts", "src/lib/waitlistFormSchema.ts", "api/**/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "server/**/*.ts",
+    "src/lib/partnerFormSchema.ts",
+    "src/lib/waitlistFormSchema.ts",
+    "src/lib/assessmentLeadSchema.ts",
+    "src/data/securityQuizQuestions.ts",
+    "api/**/*.ts"
+  ]
 }

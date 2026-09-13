@@ -6,6 +6,7 @@ export type ResendHtmlMail = {
   to: string;
   subject: string;
   html: string;
+  text?: string;
   replyTo?: string;
   attachments?: EmailInlineAttachment[];
 };
@@ -38,6 +39,7 @@ export async function sendResendHtml(env: MailEnv, mail: ResendHtmlMail): Promis
       to: [mail.to],
       subject: mail.subject,
       html: mail.html,
+      ...(mail.text ? { text: mail.text } : {}),
       ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
       ...(attachments?.length ? { attachments } : {}),
     }),

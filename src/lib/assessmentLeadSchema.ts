@@ -8,12 +8,19 @@ const quizAnswerValueSchema = z.enum(["Yes", "Partial", "No"]);
 const assessmentAnswerSchema = z.object({
   nistId: z.string().min(1),
   answer: quizAnswerValueSchema,
+  question: z.string().optional(),
+  function: z.string().optional(),
+  category: z.string().optional(),
+  remediation: z.string().optional(),
 });
 
 const topGapSchema = z.object({
   nistId: z.string().min(1),
   question: z.string().min(1),
   answer: quizAnswerValueSchema,
+  function: z.string().optional(),
+  category: z.string().optional(),
+  remediation: z.string().optional(),
 });
 
 const assessmentResultsSchema = z.object({

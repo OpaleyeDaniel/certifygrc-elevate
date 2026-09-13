@@ -1,6 +1,11 @@
 import type { MailEnv } from "./mailTransport.js";
 import { resolveInternalTo, resolveMailFrom, PUBLIC_REPLY_EMAIL } from "./mailConfig.js";
-import { buildAssessmentConfirmationHtml, buildAssessmentInternalHtml } from "./assessmentEmailHtml.js";
+import {
+  buildAssessmentConfirmationHtml,
+  buildAssessmentConfirmationText,
+  buildAssessmentInternalHtml,
+  buildAssessmentInternalText,
+} from "./assessmentEmailHtml.js";
 import { getPublicSiteOrigin } from "./waitlistSiteUrl.js";
 import { sendMailUnified } from "./sendMailUnified.js";
 import type { AssessmentLeadInput } from "../src/lib/assessmentLeadSchema.js";
@@ -32,12 +37,29 @@ export async function sendAssessmentLeadEmails(
   const fromAddress = resolveMailFrom(env);
   // Prefer the address resolved by the API/middleware (always mercy@certifygrc.ca).
   const toInternal = (_toLegacy && _toLegacy.includes("@") ? _toLegacy : resolveInternalTo(env)).toLowerCase();
-  const maturity = Math.round(data.results.overallMaturity);
+
+  const maturityNum =
+    typeof data.results.overallMaturity === "number" && !isNaN(data.results.overallMaturity)
+      ? data.results.overallMaturity
+      : 0;
+  const scoreDisplay = maturityNum % 1 === 0 ? `${maturityNum}.0` : maturityNum.toFixed(1);
+  const totalGaps = data.results.totalGaps ?? 0;
+  const readiness = data.results.estimatedReadiness ?? 0;
+  const companyInfo = data.companyName ? `, ${data.companyName}` : "";
 
   // 1. Internal team notification first (required — ensures CertifyGRC team always gets the lead and score).
   let internalHtml: string;
+  let internalText: string;
   try {
     internalHtml = buildAssessmentInternalHtml({
+      fullName: data.fullName,
+      email: data.email,
+      companyName: data.companyName,
+      jobTitle: data.jobTitle,
+      submittedAtUtc,
+      results: data.results,
+    });
+    internalText = buildAssessmentInternalText({
       fullName: data.fullName,
       email: data.email,
       companyName: data.companyName,
@@ -52,12 +74,13 @@ export async function sendAssessmentLeadEmails(
 
   if (toInternal) {
     try {
-      const internalSubject = `[Free Assessment] ${data.fullName} (${data.jobTitle}) — Score: ${maturity}/5 (${data.results.postureProfile}) · ${data.email}`;
+      const internalSubject = `[Free Assessment Lead] ${data.fullName} (${data.jobTitle}${companyInfo}) — Score: ${scoreDisplay}/5.0 (${data.results.postureProfile}) · ${totalGaps} Gaps · ${readiness}% Ready`;
       await sendMailUnified(env, "assessment lead internal", {
         from: `"CertifyGRC Website" <${fromAddress}>`,
         to: toInternal,
         subject: internalSubject,
         html: internalHtml,
+        text: internalText,
       });
       console.info("[assessment-mail] Internal notification sent to team");
     } catch (err) {
@@ -68,14 +91,23 @@ export async function sendAssessmentLeadEmails(
 
   // 2. Visitor confirmation / score report second.
   let confirmationHtml: string;
+  let confirmationText: string;
   try {
     confirmationHtml = buildAssessmentConfirmationHtml({
       fullName: data.fullName,
       results: data.results,
       softwareUrl,
     });
+    confirmationText = buildAssessmentConfirmationText({
+      fullName: data.fullName,
+      results: data.results,
+      softwareUrl,
+    });
   } catch (err) {
-    console.error("[assessment-mail] buildAssessmentConfirmationHtml failed; internal notification already delivered:", err);
+    console.error(
+      "[assessment-mail] buildAssessmentConfirmationHtml failed; internal notification already delivered:",
+      err,
+    );
     return { internalOk: true, confirmationSent: false };
   }
 
@@ -84,8 +116,9 @@ export async function sendAssessmentLeadEmails(
       from: `"CertifyGRC" <${fromAddress}>`,
       to: data.email,
       replyTo: PUBLIC_REPLY_EMAIL,
-      subject: `Your NIST CSF maturity report (${maturity}/5)`,
+      subject: `Your NIST CSF maturity report (${scoreDisplay}/5.0)`,
       html: confirmationHtml,
+      text: confirmationText,
     });
     console.info("[assessment-mail] Visitor confirmation report sent");
     return { internalOk: true, confirmationSent: true };

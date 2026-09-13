@@ -10,6 +10,7 @@ export type HtmlMail = {
   to: string;
   subject: string;
   html: string;
+  text?: string;
   replyTo?: string;
   attachments?: EmailInlineAttachment[];
 };
@@ -33,6 +34,7 @@ export async function sendMailUnified(env: MailEnv, context: string, mail: HtmlM
       to: mail.to,
       subject: mail.subject,
       html: mail.html,
+      text: mail.text,
       replyTo: mail.replyTo,
       attachments: attachments.map((a) => ({
         filename: a.filename,

@@ -157,8 +157,24 @@ export default function SecurityPostureQuiz() {
           gapRate: summary.gapRate,
           estimatedReadiness: summary.estimatedReadiness,
           functionBreakdown: Object.fromEntries(summary.functionBreakdown.map((f) => [f.label, f.avgScore])),
-          topGaps: summary.topGaps.map((g) => ({ nistId: g.nistId, question: g.question, answer: g.answer })),
-          answers: state.answers,
+          topGaps: summary.topGaps.map((g) => ({
+            nistId: g.nistId,
+            question: g.question,
+            answer: g.answer,
+            function: g.function,
+            remediation: g.remediation,
+          })),
+          answers: state.answers.map((a) => {
+            const q = QUIZ_QUESTIONS.find((item) => item.nistId === a.nistId);
+            return {
+              nistId: a.nistId,
+              answer: a.answer,
+              question: q?.question,
+              function: q?.function,
+              category: q?.category,
+              remediation: q?.remediation,
+            };
+          }),
         },
         consentMarketing: values.consentMarketing,
         _gotcha: values._gotcha,
