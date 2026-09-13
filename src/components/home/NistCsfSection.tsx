@@ -20,8 +20,6 @@ const CSF_FUNCTIONS = [
     blurb: "Set cybersecurity strategy, policy, and oversight from the top down.",
     isNew: true,
     image: "/nist-csf/govern.png",
-    /** Wide dashboard — anchor left so sidebar + assessment stay visible when cropped. */
-    imageObjectPosition: "12% 8%",
   },
   {
     id: "identify",
